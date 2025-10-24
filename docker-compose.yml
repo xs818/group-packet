@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # 主应用服务
+  group-packet:
+    build: .
+    container_name: group-packet-app
+    ports:
+      - "7001:7001"
+    environment:
+      - DATABASE_URL=mysql://root:${MYSQL_ROOT_PASSWORD:-password}@db:3306/group_packet
+      - REDIS_URL=redis://redis:6379
+      - RUST_LOG=info
+      - RUST_BACKTRACE=1
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    restart: unless-stopped
+    networks:
+      - group-packet-network
+
+  # MySQL 数据库
+  db:
+    image: mysql:8.0
+    container_name: group-packet-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_DATABASE: group_packet
+      MYSQL_USER: ${MYSQL_USER:-group_packet}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./migration:/docker-entrypoint-initdb.d
+    ports:
+      - "3306:3306"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - group-packet-network
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: group-packet-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - group-packet-network
+
+  # Nginx 反向代理 (可选)
+  nginx:
+    image: nginx:alpine
+    container_name: group-packet-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./data/static:/usr/share/nginx/html/static:ro
+    depends_on:
+      - group-packet
+    restart: unless-stopped
+    networks:
+      - group-packet-network
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  group-packet-network:
+    driver: bridge

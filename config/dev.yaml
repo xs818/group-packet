@@ -1,0 +1,94 @@
+server:
+  domain: localhost:7001
+  port: 7001
+  host: 0.0.0.0
+  
+  static_dir: data/static
+  upload_dir: data/upload
+  private_key: {{get_env(name="PRIVATE_KEY",default="CHANGE_ME_IN_PRODUCTION")}} 
+  evm_rpc:  {{get_env(name="EVM_RPC", default="")}}
+  evm_ws:  {{get_env(name="EVM_WS", default="")}}
+  solana_rpc: https://api.mainnet-beta.solana.com  {{get_env(name="SOLANA_RPC", default="")}}
+  solana_ws:  {{get_env(name="SOLANA_WS", default="")}}
+  middlewares:
+    etag:
+      enable: true
+    limit_payload:
+      enable: true
+      body_limit: 5mb
+    logger:
+      enable: true
+    catch_panic:
+      enable: true
+    timeout_request:
+      enable: false
+      timeout: 5000
+    cors:
+      enable: true
+      allow_origins:
+        - http://localhost:4000
+      # allow_headers:
+      # - Content-Type
+      # Set the value of the [`Access-Control-Allow-Methods`][mdn] header
+      # allow_methods:
+      #   - POST
+      # Set the value of the [`Access-Control-Max-Age`][mdn] header in seconds
+      max_age: 3600
+
+
+# Database Configuration
+database:
+  # Database connection URI
+  uri: {{get_env(name="DATABASE_URL",default="mysql://root:12345678@127.0.0.1:3306/database")}}
+  # When enabled, the sql query will be logged.
+  enable_logging: false
+  # Set the timeout duration when acquiring a connection.
+  connect_timeout: 5000
+  # Set the idle duration before closing a connection.
+  idle_timeout: 500
+  # Minimum number of connections for a pool.
+  min_connections: 1
+  # Maximum number of connections for a pool.
+  max_connections: 1
+  # Run migration up when application loaded
+  auto_migrate: true
+  # Truncate database when application loaded. This is a dangerous operation, make sure that you using this flag only on dev environments or test mode
+  dangerously_truncate: false
+  # Recreating schema when application loaded.  This is a dangerous operation, make sure that you using this flag only on dev environments or test mode
+  dangerously_recreate: false 
+
+
+# Application logging configuration
+logger:
+  # Enable or disable logging.
+  enable: true
+  # Enable pretty backtrace (sets RUST_BACKTRACE=1)
+  pretty_backtrace: true
+  # Log level, options: trace, debug, info, warn or error.
+  level: trace
+  # Define the logging format. options: compact, pretty or json
+  format: compact
+  # By default the logger has filtering only logs that came from your code or logs that came from `loco` framework. to see all third party libraries
+  # Uncomment the line below to override to see all third party libraries you can enable this config and override the logger filters.
+  # override_filter: trace
+  log_file_cache: true
+  log_dir: data/log
+  file_name: app_log
+
+  
+cache:
+  # Cache type, options: redis, memory
+  cache_type: redis
+  namespace: group_packet  
+  pool_size: 12
+  
+  url: {{ get_env(name="REDIS_URL", default="redis://127.0.0.1") }}
+
+# Authentication Configuration
+auth:
+  # JWT authentication
+  jwt:
+    # Secret key for token generation and verification
+    secret: {{get_env(name="JWT_SECRET", default="CHANGE_ME_IN_PRODUCTION")}}
+    # Token expiration time in seconds
+    expiration: 10800000 # 3 hours
